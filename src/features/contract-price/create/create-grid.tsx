@@ -1,11 +1,7 @@
 'use client';
 
-import { Euro, Pencil, RotateCcw, Baby, Users, UserRound } from 'lucide-react';
-import { Fragment, useState } from 'react';
-
 import { useContractPeriodsQuery } from '@/entities/contract-period';
 import { useContractRoomsQuery } from '@/entities/contract-room';
-import { Button } from '@/shared/ui/button';
 import {
   Card,
   CardContent,
@@ -21,23 +17,46 @@ import {
   TableCell,
   TableRow,
 } from '@/shared/ui/table';
+import { Baby, Euro, UserRound, Users } from 'lucide-react';
+import { Fragment, useState } from 'react';
+
+import { makeBaseKey, makeCellKey } from '../lib/utils';
+import type { CellKey } from '../model/type';
 import { GridSkeleton } from './skeleton-grid';
 import { Header } from './ui/table-header';
+import { OccupancyCell } from './ui/table-occupancy-cell';
 import { TablePeriods } from './ui/table-periods';
 
-type CellKey = `${string}:${string}:${string}`;
-
-function round2(n: number) {
-  return Math.round(n * 100) / 100;
-}
 
 export function CreateGrid({ id }: { id: string }) {
   const [basePrice, setBasePrice] = useState<Record<string, string>>({});
   const [manual, setManual] = useState<Record<CellKey, string>>({});
   const { data: periods, isLoading: isLoadingPeriods } = useContractPeriodsQuery({ id });
   const { data: rooms, isLoading: isLoadingRooms } = useContractRoomsQuery({ id });
-
   const isLoading = isLoadingPeriods || isLoadingRooms;
+
+  const handleBasePriceChange = (baseKey: string, value: string) => {
+    setBasePrice((current) => ({ ...current, [baseKey]: value }));
+  };
+
+  const handleManualEnable = (cellKey: CellKey, derived: number | null) => {
+    setManual((current) => ({
+      ...current,
+      [cellKey]: derived != null ? String(derived) : '',
+    }));
+  };
+
+  const handleManualChange = (cellKey: CellKey, value: string) => {
+    setManual((current) => ({ ...current, [cellKey]: value }));
+  };
+  const handleManualReset = (cellKey: CellKey) => {
+    setManual((current) => {
+      const { [cellKey]: _removed, ...rest } = current;
+      return rest;
+    });
+  };
+
+
 
   if (isLoading) {
     return <GridSkeleton />
@@ -50,8 +69,8 @@ export function CreateGrid({ id }: { id: string }) {
       <CardContent className="pt-4">
         <div className="overflow-x-auto">
           <Table className="border-separate border-spacing-0">
-            <TablePeriods periods={periods}  />
-           
+            <TablePeriods periods={periods} />
+
             <TableBody>
               {rooms.map((room) => (
                 <Fragment key={room.id}>
@@ -83,12 +102,7 @@ export function CreateGrid({ id }: { id: string }) {
                               step="0.01"
                               placeholder="0,00"
                               value={basePrice[baseKey] ?? ''}
-                              onChange={(event) =>
-                                setBasePrice((current) => ({
-                                  ...current,
-                                  [baseKey]: event.target.value,
-                                }))
-                              }
+                              onChange={(e) => handleBasePriceChange(baseKey, e.target.value)}
                             />
                             <InputGroupAddon align="inline-end">
                               <Euro className="size-3 text-muted-foreground" />
@@ -122,72 +136,19 @@ export function CreateGrid({ id }: { id: string }) {
                       </TableCell>
 
                       {periods.map((period) => {
-                        const baseKey = `${room.id}:${period.id}`;
-                        const cellKey = `${room.id}:${occupancy.id}:${period.id}` as CellKey;
-                        const base = Number(basePrice[baseKey]);
-                        const hasBase = Number.isFinite(base) && base > 0;
-                        const multiplier = occupancy.multiplier;
-                        const isManual = cellKey in manual;
-                        const derived = hasBase ? round2(base * multiplier) : null;
+                        const cellKey = makeCellKey({ roomId: room.id, occupancyId: occupancy.id, periodId: period.id });
 
                         return (
-                          <TableCell key={period.id} className="border-l px-2 py-2 text-center">
-                            {isManual ? (
-                              <div className="flex items-center gap-1">
-                                <InputGroup>
-                                  <InputGroupInput
-                                    type="number"
-                                    min="0"
-                                    step="0.01"
-                                    value={manual[cellKey]}
-                                    onChange={(event) =>
-                                      setManual((current) => ({
-                                        ...current,
-                                        [cellKey]: event.target.value,
-                                      }))
-                                    }
-                                  />
-                                  <InputGroupAddon align="inline-end">
-                                    <Euro className="size-3 text-muted-foreground" />
-                                  </InputGroupAddon>
-                                </InputGroup>
-                                <Button
-                                  type="button"
-                                  size="icon"
-                                  variant="ghost"
-                                  onClick={() =>
-                                    setManual((current) => {
-                                      const next = { ...current };
-                                      delete next[cellKey];
-                                      return next;
-                                    })
-                                  }
-                                >
-                                  <RotateCcw className="size-3.5" />
-                                </Button>
-                              </div>
-                            ) : (
-                              <button
-                                type="button"
-                                className="group w-full rounded-md px-2 py-1 hover:bg-muted/60"
-                                onClick={() =>
-                                  setManual((current) => ({
-                                    ...current,
-                                    [cellKey]: derived != null ? String(derived) : '',
-                                  }))
-                                }
-                              >
-                                <div className="font-semibold tabular-nums">
-                                  {derived == null ? '—' : `${derived.toFixed(2)} €`}
-                                </div>
-                                <div
-                                  className="mt-1 flex items-center justify-center gap-1 text-[10px] tabular-nums text-muted-foreground">
-                                  {hasBase ? `× ${multiplier}` : 'нет базы'}
-                                  <Pencil className="size-2.5 opacity-0 group-hover:opacity-100" />
-                                </div>
-                              </button>
-                            )}
-                          </TableCell>
+                          <OccupancyCell
+                            key={period.id}
+                            cellKey={cellKey}
+                            basePrice={basePrice[makeBaseKey({ roomId: room.id, periodId: period.id })]}
+                            multiplier={occupancy.multiplier}
+                            manualValue={manual[cellKey]}
+                            onManualEnable={handleManualEnable}
+                            onManualChange={handleManualChange}
+                            onManualReset={handleManualReset}
+                          />
                         );
                       })}
                     </TableRow>

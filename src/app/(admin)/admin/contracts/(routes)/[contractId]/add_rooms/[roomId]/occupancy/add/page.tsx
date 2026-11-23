@@ -57,14 +57,6 @@ export default function OccupancyPage() {
                 }}
             >
                 <div className="mx-auto w-full space-y-6">
-                    <h1 className="text-2xl font-semibold tracking-tight">
-                        Создание правила размещения
-                    </h1>
-
-                    <p className="text-sm text-muted-foreground">
-                        Укажите параметры размещения и коэффициент для данного типа номера.
-                    </p>
-
                     <div className="rounded-lg border bg-card p-6 shadow-sm">
                         <CreateForm />
                     </div>

@@ -2,66 +2,48 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 
-import { useOccupancyCreate } from '@/features/occupancy';
 import {
-  CreateForm,
-  occupancyRuleFormSchema,
-  useOccupancyRuleCreate,
-} from '@/features/occupancy-rule';
+    CreateForm,
+    occupancySchema,
+    useOccupancyCreate,
+} from '@/features/occupancy';
 import { WrapperForm } from '@/shared/providers/form';
 import { Button } from '@/shared/ui/button';
 import { Page } from '@/widget/page';
 
 import type {
-  OccupancyRuleInput,
-  OccupancyRuleOutput
-} from '@/features/occupancy-rule';
+    OccupancyCreateFromInput,
+} from '@/features/occupancy';
 
 export default function OccupancyPage() {
-
-    const {
-        create: createOccupancyRule,
-        isPending: isCreatingRule,
-    } = useOccupancyRuleCreate();
-
     const {
         create: createOccupancy,
-        isPending: isCreatingOccupancy,
+        isPending
     } = useOccupancyCreate();
 
-    const isPending = isCreatingRule || isCreatingOccupancy;
 
-    const handleSubmit = async (dto: OccupancyRuleInput) => {
-        const { id: occupancyId } = await createOccupancy({
+    const handleSubmit = async (dto: OccupancyCreateFromInput) => {
+        await createOccupancy({
             adults: dto.adults,
             babies: dto.babies,
             children: dto.children,
             title: dto.title,
         });
-
-        await createOccupancyRule({
-            multiplier: dto.multiplier,
-            occupancyId,
-        });
     };
 
     return (
         <Page>
-            <WrapperForm<OccupancyRuleInput, OccupancyRuleOutput>
+            <WrapperForm<OccupancyCreateFromInput>
                 onSubmit={handleSubmit}
                 options={{
                     mode: 'onChange',
-                    resolver: zodResolver(occupancyRuleFormSchema),
+                    resolver: zodResolver(occupancySchema),
                 }}
             >
                 <div className="mx-auto w-full space-y-6">
                     <h1 className="text-2xl font-semibold tracking-tight">
                         Создание правила размещения
                     </h1>
-
-                    <p className="text-sm text-muted-foreground">
-                        Укажите параметры размещения и коэффициент для данного типа номера.
-                    </p>
 
                     <div className="rounded-lg border bg-card p-6 shadow-sm">
                         <CreateForm />

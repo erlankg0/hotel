@@ -9,7 +9,7 @@ import {
     FieldLabel,
     FieldSet,
 } from '@/shared/ui/field';
-import { InputGroup, InputGroupInput, InputGroupAddon } from '@/shared/ui/input-group';
+import { InputGroup, InputGroupAddon, InputGroupInput } from '@/shared/ui/input-group';
 
 import type { OccupancyCreateFromInput } from '../../model/types';
 
@@ -96,4 +96,4 @@ export function CreateForm() {
 
         </FieldSet>
     );
-}
+};

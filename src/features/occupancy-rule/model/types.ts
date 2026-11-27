@@ -5,7 +5,7 @@ import type {
 import type { z } from 'zod';
 
 export type OccupancyRuleDto = z.infer<typeof occupancyRuleSchema> & {
-  contractRoomId: string;
+  contractRoomId?: string;
   occupancyId: string;
 };
 

@@ -9,7 +9,6 @@ import {
 } from '@/features/occupancy';
 import { Loader2 } from 'lucide-react';
 
-import { CreateForm, occupancySchema, useOccupancyCreate } from '@/features/occupancy';
 import { WrapperForm } from '@/shared/providers/form';
 import { Button } from '@/shared/ui/button';
 import { Page } from '@/widget/page';
@@ -58,7 +57,7 @@ export default function OccupancyPage() {
                             disabled={isPending}
                             className="min-w-28"
                         >
-                            {isPending ? 'Сохранения...' : 'Сохранить'}
+                            {isPending ? <div><Loader2 /> <span>Сохранения...</span> </div> : 'Сохранить'}
                         </Button>
                     </div>
                 </div>
